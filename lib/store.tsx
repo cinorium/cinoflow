@@ -40,16 +40,29 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let live = true;
     let opened: LocalDB | undefined;
-    supabase().auth.getSession().then(({ data }) => {
-      // Offline with an expired token there is no session, but the local data is still the user's.
-      const id = data.session?.user.id ?? localStorage.getItem(USER);
-      if (!id) return void location.replace("/login");
+    const open = (id: string) => {
       localStorage.setItem(USER, id);
       opened = new LocalDB(`cinoflow-${id}`);
       if (live) setDb(opened);
+    };
+    // Open this device's data at once. Checking an expired login offline can take half a minute.
+    const known = localStorage.getItem(USER);
+    const timer = known ? setTimeout(() => open(known)) : undefined;
+    supabase().auth.getSession().then(({ data }) => {
+      const id = data.session?.user.id;
+      if (!known) {
+        if (id) open(id);
+        else location.replace("/login");
+      } else if (id && id !== known) {
+        localStorage.setItem(USER, id);
+        location.reload(); // a different account signed in on this device
+      }
     });
+    // ask the browser not to evict unsynced work when storage runs low
+    void navigator.storage?.persist?.();
     return () => {
       live = false;
+      clearTimeout(timer);
       opened?.close();
     };
   }, []);

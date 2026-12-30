@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
+import "./install"; // listens for the install event from the first screen
 import { useStore } from "@/lib/store";
 
 export const NAV = [

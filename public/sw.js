@@ -1,5 +1,5 @@
 // App-shell cache. Business data lives in IndexedDB, not here.
-const CACHE = "cinoflow-v1";
+const CACHE = "cinoflow-v2";
 const PAGES = ["/", "/leads", "/leads/new", "/leads/view", "/leads/edit", "/gbp", "/campaigns", "/clients", "/services", "/tasks", "/activities", "/reports", "/settings"];
 
 async function save(cache, url) {
@@ -30,9 +30,13 @@ self.addEventListener("fetch", (event) => {
 
   if (request.mode === "navigate") {
     // network first, cached page when offline
+    // on a weak connection, stop waiting after 4 seconds if a saved copy exists
+    const slow = new AbortController();
+    const timer = setTimeout(async () => (await caches.match(url.pathname)) && slow.abort(), 4000);
     event.respondWith(
-      fetch(request)
+      fetch(request, { signal: slow.signal })
         .then((res) => {
+          clearTimeout(timer);
           if (res.ok && !res.redirected && PAGES.includes(url.pathname)) {
             const copy = res.clone();
             event.waitUntil(caches.open(CACHE).then((c) => c.put(url.pathname, copy)));

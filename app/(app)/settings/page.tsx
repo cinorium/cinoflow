@@ -1,4 +1,5 @@
 "use client";
+import { InstallCard } from "@/components/install";
 import { Card, Empty, Form, Title } from "@/components/ui";
 import { parseCsv, toCsv } from "@/lib/csv";
 import { duplicates, GBP, label, PRIORITIES, RULES, STATUSES } from "@/lib/domain";
@@ -67,6 +68,8 @@ export default function Settings() {
             ))}
           </ul>
         </Card>
+
+        <InstallCard />
 
         <Card title="Appearance and account">
           <div className="flex flex-wrap gap-2">
