@@ -1,5 +1,6 @@
 "use client";
 import { InstallCard } from "@/components/install";
+import { RemindersCard } from "@/components/reminders";
 import { Card, Empty, Form, Title } from "@/components/ui";
 import { parseCsv, toCsv } from "@/lib/csv";
 import { duplicates, GBP, label, PRIORITIES, RULES, STATUSES } from "@/lib/domain";
@@ -68,6 +69,8 @@ export default function Settings() {
             ))}
           </ul>
         </Card>
+
+        <RemindersCard />
 
         <InstallCard />
 

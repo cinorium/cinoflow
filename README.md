@@ -10,6 +10,11 @@ Independent from the cinorium.com website.
 4. Supabase → Authentication: add your user, then turn off public sign-ups.
 5. `npm run dev`. The service worker (offline) only runs in a production build: `npm run build && npm start`.
 
+## Follow-up reminders
+Migrations 0004 and 0005 plus `supabase/functions/reminders` (web push, every minute via pg_cron).
+0005 contains this project's URL and public anon key; edit both for another project.
+Each device turns reminders on under Settings.
+
 ## How data works
 Screens read and write IndexedDB. `lib/sync.ts` pushes queued changes and pulls the server copy.
 Leads, activities and tasks carry a `version`; conflicting edits are shown in Settings and never discarded silently.

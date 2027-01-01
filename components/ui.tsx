@@ -10,6 +10,8 @@ export type Field = {
   options?: (string | { value: string; label: string })[];
   required?: boolean;
   wide?: boolean;
+  heading?: string;
+  placeholder?: string;
 };
 
 export const options = (rows: Row[]) => rows.map((r) => ({ value: r.id, label: r.name })).sort((a, b) => a.label.localeCompare(b.label));
@@ -55,8 +57,8 @@ export function Form({ fields, initial = {}, submit = "Save", onSubmit, onCancel
       }}
     >
       {fields.map((f) => {
-        const common = { name: f.name, required: f.required, defaultValue: toInput(f, initial[f.name]), className: "input" };
-        return (
+        const common = { name: f.name, required: f.required, placeholder: f.placeholder, defaultValue: toInput(f, initial[f.name]), className: "input" };
+        const field = (
           <label key={f.name} className={`block text-sm ${f.wide || f.type === "textarea" ? "sm:col-span-2" : ""}`}>
             <span className="text-muted">{f.label ?? label(f.name)}{f.required && " *"}</span>
             {f.type === "textarea" ? <textarea rows={3} {...common} />
@@ -68,6 +70,7 @@ export function Form({ fields, initial = {}, submit = "Save", onSubmit, onCancel
               ) : <input type={f.type ?? "text"} step={f.type === "number" ? "any" : undefined} min={f.type === "number" ? 0 : undefined} {...common} />}
           </label>
         );
+        return f.heading ? [<h3 key={`${f.name}-heading`} className="font-semibold sm:col-span-2 mt-2">{f.heading}</h3>, field] : field;
       })}
       {children}
       {error && <p role="alert" className="text-red-600 text-sm sm:col-span-2">{error}</p>}

@@ -22,7 +22,8 @@ export default function Dashboard() {
   const followUps = [
     ...all.filter((b) => b.next_follow_up_at).map((b) => ({ id: b.id, at: b.next_follow_up_at, text: b.name, href: `/leads/view?id=${b.id}` })),
     ...data.tasks.filter((t) => t.status === "open" && t.due_at).map((t) => ({ id: t.id, at: t.due_at, text: t.title, href: "/tasks" })),
-  ].sort((a, b) => a.at.localeCompare(b.at));
+    ...data.follow_ups.filter((f) => f.due_at && !f.sent_at && all.some((b) => b.id === f.business_id)).map((f) => ({ id: f.id, at: f.due_at, text: `${label(f.channel)} ${f.seq}: ${all.find((b) => b.id === f.business_id)?.name}`, href: `/leads/view?id=${f.business_id}` })),
+  ].sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
   const recent = [...data.activities].sort((a, b) => b.occurred_at.localeCompare(a.occurred_at)).slice(0, 8);
   const list = (items: typeof followUps, empty: string) =>
     items.length ? <ul className="grid gap-2 text-sm">{items.slice(0, 8).map((f) => <li key={f.id}><Link className="hover:underline" href={f.href}>{f.text}</Link><span className="block text-muted">{when(f.at)}</span></li>)}</ul> : <Empty>{empty}</Empty>;

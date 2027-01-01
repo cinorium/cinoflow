@@ -1,5 +1,5 @@
 // App-shell cache. Business data lives in IndexedDB, not here.
-const CACHE = "cinoflow-v2";
+const CACHE = "cinoflow-v3";
 const PAGES = ["/", "/leads", "/leads/new", "/leads/view", "/leads/edit", "/gbp", "/campaigns", "/clients", "/services", "/tasks", "/activities", "/reports", "/settings"];
 
 async function save(cache, url) {
@@ -60,4 +60,22 @@ self.addEventListener("fetch", (event) => {
       ),
     );
   }
+});
+
+self.addEventListener("push", (event) => {
+  const data = event.data?.json() ?? {};
+  event.waitUntil(
+    self.registration.showNotification(data.title ?? "CinoFlow", {
+      body: data.body,
+      tag: data.tag,
+      renotify: Boolean(data.tag),
+      icon: "/icons/icon-192.png",
+      data: { url: data.url ?? "/tasks" },
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil(self.clients.openWindow(event.notification.data.url));
 });

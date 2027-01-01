@@ -18,6 +18,7 @@ export const TABLES = {
   tasks: ["id"],
   client_records: ["id"],
   saved_views: ["id"],
+  follow_ups: ["id"],
 } as const;
 
 export type Table = keyof typeof TABLES;

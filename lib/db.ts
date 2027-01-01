@@ -22,7 +22,7 @@ export class LocalDB extends Dexie {
     super(name);
     const stores: Record<string, string> = { outbox: "id, seq" };
     for (const t of Object.keys(TABLES)) stores[t] = "_key";
-    this.version(1).stores(stores);
+    this.version(2).stores(stores); // bump whenever TABLES gains a table
   }
   rows(table: Table) {
     return this.table<Row, string>(table);

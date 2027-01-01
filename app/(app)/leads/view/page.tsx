@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
+import { FollowUps } from "@/components/follow-ups";
 import { Contact } from "@/components/lead-list";
 import { Badge, Card, Empty, Form, options, Title } from "@/components/ui";
 import { ACTIVITY_TYPES, label, safeUrl, score, STATUSES, uid, when } from "@/lib/domain";
@@ -143,6 +144,7 @@ function View() {
             {mine(data.tasks).map((t) => <p key={t.id} className="text-sm mb-1">{t.status === "done" ? "✓" : "○"} {t.title} <span className="text-muted">{t.due_at && when(t.due_at)}</span></p>)}
             <Link className="underline text-sm" href={`/tasks?business=${b.id}`}>Add or manage tasks</Link>
           </Card>
+          <FollowUps lead={b} />
         </div>
       </div>
     </>

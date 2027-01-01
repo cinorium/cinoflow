@@ -4,6 +4,7 @@ import { useState } from "react";
 import { z } from "zod";
 import { Form, options, type Field } from "./ui";
 import { duplicates, GBP, PRIORITIES, STATUSES, uid } from "@/lib/domain";
+import { CHANNELS, SLOTS } from "@/lib/followups";
 import { useStore } from "@/lib/store";
 import type { Row } from "@/lib/types";
 
@@ -26,6 +27,7 @@ export function LeadForm({ lead }: { lead?: Row }) {
     { name: "category_id", label: "Category", type: "select", options: options(data.business_categories) },
     { name: "new_category", label: "…or new category" },
     { name: "market_id", label: "Market", type: "select", options: options(data.markets) },
+    { name: "new_market", label: "…or new market / area" },
     { name: "contact_person", label: "Contact person / owner" },
     { name: "phone", type: "tel" },
     { name: "whatsapp", label: "WhatsApp", type: "tel" },
@@ -44,9 +46,14 @@ export function LeadForm({ lead }: { lead?: Row }) {
     { name: "online_presence", label: "Online presence notes" },
     { name: "priority", type: "select", options: PRIORITIES, required: true },
     { name: "status", type: "select", options: STATUSES, required: true },
-    { name: "next_follow_up_at", label: "Next follow-up", type: "datetime-local" },
+    ...(lead?.next_follow_up_at ? [{ name: "next_follow_up_at", label: "Next follow-up", type: "datetime-local" as const }] : []),
     { name: "description", type: "textarea" },
     { name: "notes", type: "textarea" },
+    // follow-ups are added here for a new lead, and edited later on the lead's page
+    ...(lead ? [] : CHANNELS.flatMap(([ch, title]) => SLOTS.flatMap((n): Field[] => [
+      { name: `${ch}_${n}_at`, label: `${title} follow-up ${n}: date and time`, type: "datetime-local", wide: true, heading: n === 1 ? `${title} follow-ups` : undefined },
+      { name: `${ch}_${n}_msg`, label: `${title} message ${n}`, type: "textarea", placeholder: "Leave empty to use the ready-made message" },
+    ]))),
   ];
 
   const initial: Row = lead
@@ -62,7 +69,13 @@ export function LeadForm({ lead }: { lead?: Row }) {
       onSubmit={async (v) => {
         const checked = schema.safeParse(v);
         if (!checked.success) throw new Error(checked.error.issues[0].message);
-        const { new_category, has_website, ...row } = v;
+        const { new_category, new_market, has_website, ...row } = v;
+        const followUps = CHANNELS.flatMap(([channel]) => SLOTS.flatMap((seq) => {
+          const due_at = row[`${channel}_${seq}_at`], message = row[`${channel}_${seq}_msg`];
+          delete row[`${channel}_${seq}_at`];
+          delete row[`${channel}_${seq}_msg`];
+          return due_at || message ? [{ channel, seq, due_at, message }] : [];
+        }));
         row.social_links = Object.fromEntries(SOCIAL.filter((s) => row[s]).map((s) => [s, row[s]]));
         SOCIAL.forEach((s) => delete row[s]);
         row.has_website = has_website == null ? (row.website_url ? true : null) : has_website === "true";
@@ -78,6 +91,10 @@ export function LeadForm({ lead }: { lead?: Row }) {
           const same = data.business_categories.find((c) => c.name.toLowerCase() === new_category.toLowerCase());
           row.category_id = same?.id ?? (await add("business_categories", { id: uid(), name: new_category }));
         }
+        if (new_market) {
+          const same = data.markets.find((m) => m.name.toLowerCase() === new_market.toLowerCase());
+          row.market_id = same?.id ?? (await add("markets", { id: uid(), name: new_market, city: row.city }));
+        }
         let id = lead?.id;
         if (lead) {
           // send only what changed, so edits made elsewhere to other fields are not overwritten
@@ -89,7 +106,10 @@ export function LeadForm({ lead }: { lead?: Row }) {
             }),
           );
           if (Object.keys(changed).length) await edit("businesses", { id, ...changed });
-        } else id = await add("businesses", row);
+        } else {
+          id = await add("businesses", row);
+          for (const f of followUps) await add("follow_ups", { ...f, business_id: id });
+        }
         toast("Lead saved on this device");
         router.push(`/leads/view?id=${id}`);
         return false;
